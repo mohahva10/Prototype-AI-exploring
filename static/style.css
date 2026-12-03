@@ -12,6 +12,5 @@ small{display:block;color:#526174}
 .status{white-space:pre-wrap;padding:10px;background:#eef3f8;border-radius:5px;margin:8px 0}
 .status:empty{display:none}
 label{display:block;margin:10px 0}
-.logout { display: inline-block; margin-left: 12px; }
 .actions button + button { margin-left: 8px; }
 #history > div { border-bottom: 1px solid #dce1e6; }

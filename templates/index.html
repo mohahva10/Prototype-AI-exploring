@@ -9,16 +9,14 @@
 </head>
 <body>
 <header>
-<h1>AI Meeting Assistant</h1>Exploring AI · Vergaderingen automatisch verwerken{% if locked %}<form action="{{ url_for('logout') }}" method="post" class="logout">
-<input type="hidden" name="csrf" value="{{ csrf }}">
-<button>Uitloggen</button></form>{% endif %}</header>
+<h1>AI Meeting Assistant</h1>Exploring AI · Vergaderingen automatisch verwerken</header>
 <main>
 <section>
 <h2>1. Upload een vergadering</h2>
-<input id="audio" type="file" accept="audio/*,video/mp4"><br>
+<input id="audio" type="file" accept="audio/*,video/mp4" data-max-bytes="{{ upload_limit }}" data-max-mb="{{ upload_mb }}"><br>
 <button id="transcribe">Transcriberen met Whisper AI</button>
 <p class="status" id="transcribeStatus" role="status" aria-live="polite"></p>
-<small>{% if hosted %}Whisper verwerkt audio op deze server. Maximaal 24 MB en 2 minuten per opname.{% else %}Audio wordt lokaal verwerkt. De eerste keer wordt het AI-model gedownload.{% endif %}</small>
+<small>{% if hosted %}Whisper verwerkt audio op deze server. Maximaal {{ upload_mb }} MB en 2 minuten per opname.{% else %}Audio wordt lokaal verwerkt. De eerste keer wordt het AI-model gedownload.{% endif %}</small>
 </section>
 <section>
 <h2>2. Transcriptie</h2>
@@ -40,6 +38,7 @@
 </section>
 <section>
 <h2>4. Opgeslagen vergaderingen</h2>
+{% if hosted %}<small>Je geschiedenis is alleen beschikbaar in deze browser zolang je de cookies behoudt.</small>{% endif %}
 <p class="status" id="historyStatus" role="status"></p>
 <div id="history"></div>
 </section>

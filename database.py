@@ -19,7 +19,7 @@ class MeetingStore:
         self.cipher = Fernet(encryption_key.encode()) if encryption_key else None
 
     @contextmanager
-    def connect(self):
+    def connect(self, browser_owner=None):
         if self.database_url:
             import psycopg
             from psycopg.rows import dict_row
@@ -33,6 +33,8 @@ class MeetingStore:
                 sslrootcert=os.getenv("DATABASE_SSL_ROOT_CERT", root_cert),
                 connect_timeout=7, row_factory=dict_row,
             ) as db:
+                if browser_owner is not None:
+                    db.execute("SELECT set_config('app.browser_owner', %s, true)", (browser_owner,))
                 yield db
             return
 
@@ -62,30 +64,46 @@ class MeetingStore:
             result["created"] = result["created"].astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S")
         return result
 
-    def list(self):
-        with self.connect() as db:
+    def list(self, browser_owner):
+        with self.connect(browser_owner) as db:
             rows = db.execute(f"SELECT id, title, created FROM {self.table} ORDER BY id DESC")
             return [self.format_row(row, ("title",)) for row in rows]
 
-    def save(self, title, transcript, summary):
+    def save(self, browser_owner, title, transcript, summary):
+        columns = "title, transcript, summary"
         values = tuple(self.encode(value) for value in (title, transcript, summary))
-        placeholders = ", ".join([self.placeholder] * 3)
-        with self.connect() as db:
+        if self.database_url:
+            columns += ", browser_owner"
+            values += (browser_owner,)
+        placeholders = ", ".join([self.placeholder] * len(values))
+        with self.connect(browser_owner) as db:
             row = db.execute(
-                f"INSERT INTO {self.table} (title, transcript, summary) VALUES ({placeholders}) RETURNING id",
+                f"INSERT INTO {self.table} ({columns}) VALUES ({placeholders}) RETURNING id",
                 values,
             ).fetchone()
             return row["id"]
 
-    def get(self, meeting_id):
-        with self.connect() as db:
+    def get(self, browser_owner, meeting_id):
+        with self.connect(browser_owner) as db:
             row = db.execute(
-                f"SELECT * FROM {self.table} WHERE id = {self.placeholder}", (meeting_id,)
+                f"SELECT id, title, transcript, summary, created FROM {self.table} "
+                f"WHERE id = {self.placeholder}", (meeting_id,)
             ).fetchone()
             return self.format_row(row, ("title", "transcript", "summary")) if row else None
 
-    def delete(self, meeting_id):
-        with self.connect() as db:
+    def delete(self, browser_owner, meeting_id):
+        with self.connect(browser_owner) as db:
             return db.execute(
                 f"DELETE FROM {self.table} WHERE id = {self.placeholder}", (meeting_id,)
             ).rowcount == 1
+
+    def reserve_gemini_use(self, daily_limit):
+        with self.connect() as db:
+            return db.execute("""
+                INSERT INTO meeting_assistant.gemini_daily_usage (day, uses)
+                VALUES (CURRENT_DATE, 1)
+                ON CONFLICT (day) DO UPDATE
+                SET uses = gemini_daily_usage.uses + 1
+                WHERE gemini_daily_usage.uses < %s
+                RETURNING uses
+            """, (daily_limit,)).fetchone() is not None

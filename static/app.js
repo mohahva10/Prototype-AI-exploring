@@ -7,10 +7,6 @@ async function api(url, options = {}) {
         headers.set('X-CSRF-Token', csrf);
     }
     const response = await fetch(url, { ...options, headers });
-    if (response.status === 401) {
-        window.location.assign('/login');
-        throw new Error('Log opnieuw in om verder te gaan.');
-    }
     const data = await response.json().catch(() => null);
     if (!response.ok || !data) {
         throw new Error(data?.error || 'Serverfout (HTTP ' + response.status + ').');
@@ -47,9 +43,14 @@ function jsonPost(data) {
 }
 
 $('transcribe').onclick = () => {
-    const [audio] = $('audio').files;
+    const input = $('audio');
+    const [audio] = input.files;
     if (!audio) {
         $('transcribeStatus').textContent = 'Selecteer eerst een bestand.';
+        return;
+    }
+    if (audio.size > Number(input.dataset.maxBytes)) {
+        $('transcribeStatus').textContent = 'Kies een bestand van maximaal ' + input.dataset.maxMb + ' MB.';
         return;
     }
     const body = new FormData();

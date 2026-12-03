@@ -14,8 +14,6 @@ services:
         value: "1"
       - key: FLASK_SECRET_KEY
         generateValue: true
-      - key: APP_ACCESS_CODE
-        sync: false
       - key: MEETING_ENCRYPTION_KEY
         sync: false
       - key: DATABASE_URL
