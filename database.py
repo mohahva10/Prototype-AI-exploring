@@ -2,6 +2,7 @@ import os
 import sqlite3
 from contextlib import contextmanager, closing
 from pathlib import Path
+from urllib.parse import urlparse
 
 import certifi
 from cryptography.fernet import Fernet
@@ -23,9 +24,13 @@ class MeetingStore:
             import psycopg
             from psycopg.rows import dict_row
 
+            host = urlparse(self.database_url).hostname or ""
+            root_cert = certifi.where()
+            if host.endswith((".pooler.supabase.com", ".supabase.co")):
+                root_cert = str(Path(__file__).with_name("supabase") / "root-ca.crt")
             with psycopg.connect(
                 self.database_url, sslmode="verify-full",
-                sslrootcert=os.getenv("DATABASE_SSL_ROOT_CERT", certifi.where()),
+                sslrootcert=os.getenv("DATABASE_SSL_ROOT_CERT", root_cert),
                 connect_timeout=7, row_factory=dict_row,
             ) as db:
                 yield db
