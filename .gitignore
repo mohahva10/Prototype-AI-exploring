@@ -1,0 +1,17 @@
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.wav
+*.mp3
+*.mp4
+*.m4a
+*.ogg
+*.webm
+*.flac
+*.aac
+__pycache__/
+.venv/
+.pytest_cache/
+whisper-model/
