@@ -1,0 +1,48 @@
+<!doctype html><html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Meeting Assistant</title>
+<meta name="csrf-token" content="{{ csrf }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<header>
+<h1>AI Meeting Assistant</h1>Exploring AI · Vergaderingen automatisch verwerken{% if locked %}<form action="{{ url_for('logout') }}" method="post" class="logout">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button>Uitloggen</button></form>{% endif %}</header>
+<main>
+<section>
+<h2>1. Upload een vergadering</h2>
+<input id="audio" type="file" accept="audio/*,video/mp4"><br>
+<button id="transcribe">Transcriberen met Whisper AI</button>
+<p class="status" id="transcribeStatus" role="status" aria-live="polite"></p>
+<small>{% if hosted %}Whisper verwerkt audio op deze server. Maximaal 24 MB en 2 minuten per opname.{% else %}Audio wordt lokaal verwerkt. De eerste keer wordt het AI-model gedownload.{% endif %}</small>
+</section>
+<section>
+<h2>2. Transcriptie</h2>
+<textarea id="transcript" placeholder="Hier verschijnt de transcriptie. Je kunt ook zelf tekst plakken."></textarea>
+</section>
+<section>
+<h2>3. AI-analyse</h2>
+<label for="key">Gemini API-sleutel{% if has_gemini_key %} (optioneel){% endif %}</label>
+<input id="key" type="password" autocomplete="off" maxlength="256">
+<small>Bij analyse wordt de transcriptie naar Google Gemini gestuurd. Gebruik alleen opnames waarvoor je toestemming hebt.</small>
+<button id="summarize">Genereer samenvatting en actiepunten</button>
+<p class="status" id="summarizeStatus" role="status" aria-live="polite"></p>
+<textarea id="summary" placeholder="Samenvatting, afspraken en actiepunten"></textarea>
+<button id="download">Download resultaten (.txt)</button>
+<label for="meetingTitle">Titel vergadering</label>
+<input id="meetingTitle" type="text" maxlength="200" placeholder="Bijvoorbeeld: Projectoverleg">
+<button id="saveMeeting">Vergadering opslaan</button>
+<p class="status" id="saveStatus" role="status"></p>
+</section>
+<section>
+<h2>4. Opgeslagen vergaderingen</h2>
+<p class="status" id="historyStatus" role="status"></p>
+<div id="history"></div>
+</section>
+</main>
+</body>
+</html>

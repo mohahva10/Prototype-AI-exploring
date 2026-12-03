@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: ai-meeting-assistant-v3
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: pip install -r requirements.txt && python -c "from faster_whisper.utils import download_model; download_model('tiny', output_dir='whisper-model')"
+    startCommand: gunicorn --bind "0.0.0.0:${PORT}" --workers 1 --threads 4 --timeout 120 app:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.13
+      - key: HF_HUB_DISABLE_XET
+        value: "1"
+      - key: FLASK_SECRET_KEY
+        generateValue: true
+      - key: APP_ACCESS_CODE
+        sync: false
+      - key: MEETING_ENCRYPTION_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
